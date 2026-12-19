@@ -162,7 +162,7 @@ struct ContentView: View {
                                 .shadow(color: .black.opacity(0.65), radius: 2)
 
                             Text(secondsString(from: now))
-                                .font(.system(size: 28, weight: .light, design: .monospaced))
+                                .font(.system(size: 38, weight: .light, design: .monospaced))
                                 .foregroundColor(theme.accentLight)
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
