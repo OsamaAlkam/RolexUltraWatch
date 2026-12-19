@@ -74,13 +74,6 @@ struct ContentView: View {
                     )
                     .ignoresSafeArea(.all)
 
-                    // Rolex-style perimeter ticks (excluding bottom area near NYC time)
-                    RectangularWatchTicks(
-                        accentLight: theme.accentLight,
-                        accentMid: theme.accentMid
-                    )
-                    .ignoresSafeArea(.all)
-
                     // Frameless floating luxury layout
                     VStack(spacing: 3) {
                         // ROW 1: Crown alone at top middle + OSAMA ALKAM right below it
