@@ -224,6 +224,7 @@ struct ContentView: View {
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
+                    .scaleEffect(0.90)
                 }
             }
             .ignoresSafeArea(.all)
