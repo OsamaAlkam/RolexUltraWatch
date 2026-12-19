@@ -44,7 +44,7 @@ struct ContentView: View {
     @StateObject private var healthManager = HealthManager()
     @AppStorage("selectedTheme") private var themeIndex: Int = 0
     @AppStorage("use24HourNYC") private var use24HourNYC: Bool = true
-    @AppStorage("showAnalogHands") private var showAnalogHands: Bool = true
+    @AppStorage("use24HourLocal") private var use24HourLocal: Bool = true
 
     @State private var chronoRunning = false
     @State private var chronoSeconds = 0
@@ -57,7 +57,7 @@ struct ContentView: View {
     }
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.1)) { context in
+        TimelineView(.periodic(from: .now, by: 0.25)) { context in
             let now = context.date
             GeometryReader { geo in
                 let w = geo.size.width
@@ -73,20 +73,18 @@ struct ContentView: View {
                     )
                     .ignoresSafeArea(.all)
 
-                    // Full-screen rectangular analog watch ticks (60 minute ticks + 12 bold hour ticks)
+                    // Rolex-style perimeter ticks (excluding bottom area near NYC time)
                     RectangularWatchTicks(
-                        width: w,
-                        height: h,
                         accentLight: theme.accentLight,
                         accentMid: theme.accentMid
                     )
                     .ignoresSafeArea(.all)
 
-                    // Frameless floating luxury complications
-                    VStack(spacing: 4) {
+                    // Frameless floating luxury layout
+                    VStack(spacing: 3) {
                         // ROW 1: Crown alone at top middle + OSAMA ALKAM right below it
                         ZStack(alignment: .topTrailing) {
-                            VStack(spacing: 1) {
+                            VStack(spacing: 0) {
                                 Image(systemName: "crown.fill")
                                     .font(.system(size: 16, weight: .bold))
                                     .foregroundColor(theme.accentLight)
@@ -114,7 +112,7 @@ struct ContentView: View {
                             .buttonStyle(.plain)
                         }
 
-                        // ROW 2: Battery % | Day + DD/MM/YYYY | Heart Rate BPM (Frameless)
+                        // ROW 2: Battery % | Day + DD/MM/YYYY | Heart Rate BPM
                         HStack(spacing: 4) {
                             HStack(spacing: 2) {
                                 Image(systemName: "bolt.fill")
@@ -151,14 +149,25 @@ struct ContentView: View {
                             .onTapGesture { healthManager.refresh() }
                         }
 
-                        // ROW 3: Big Local Digital Time
-                        Text(localTimeString(from: now))
-                            .font(.system(size: 34, weight: .heavy, design: .rounded))
-                            .foregroundColor(.white)
-                            .shadow(color: .black.opacity(0.75), radius: 2)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        // ROW 3: HUGE Hours & Minutes + Seconds directly below
+                        VStack(spacing: -4) {
+                            Text(hoursMinutesString(from: now))
+                                .font(.system(size: 54, weight: .heavy, design: .rounded))
+                                .foregroundColor(.white)
+                                .minimumScaleFactor(0.7)
+                                .lineLimit(1)
+                                .shadow(color: .black.opacity(0.65), radius: 2)
 
-                        // ROW 4: Steps & Interactive Chrono (Frameless)
+                            Text(secondsString(from: now))
+                                .font(.system(size: 20, weight: .bold, design: .monospaced))
+                                .foregroundColor(theme.accentLight)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .onTapGesture {
+                            use24HourLocal.toggle()
+                        }
+
+                        // ROW 4: Steps & Interactive Chrono
                         HStack {
                             VStack(spacing: 0) {
                                 Text("STEPS")
@@ -187,7 +196,7 @@ struct ContentView: View {
                             }
                         }
 
-                        // ROW 5: NYC Time Only (Frameless, Tap to toggle 12h/24h)
+                        // ROW 5: NYC Time Only (Clean bottom area, no ticks behind it)
                         HStack(spacing: 6) {
                             Image(systemName: "globe.americas.fill")
                                 .font(.system(size: 13))
@@ -199,34 +208,25 @@ struct ContentView: View {
                                 .font(.system(size: 18, weight: .heavy, design: .monospaced))
                                 .foregroundColor(.white)
                         }
+                        .padding(.bottom, 2)
                         .onTapGesture {
                             use24HourNYC.toggle()
                         }
                     }
                     .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .offset(y: -2)
-
-                    // Sweeping Analog Hands Overlay
-                    if showAnalogHands {
-                        WatchHandsView(
-                            date: now,
-                            dialSize: min(w, h) * 0.90,
-                            accentLight: theme.accentLight,
-                            accentMid: theme.accentMid
-                        )
-                        .offset(y: -2)
-                        .allowsHitTesting(false)
-                    }
+                    .padding(.vertical, 8)
                 }
             }
             .ignoresSafeArea(.all)
         }
+        // Hide the system top-right watchOS status bar clock
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationBarBackButtonHidden(true)
         .sheet(isPresented: $showCustomizeSheet) {
             CustomizeView(
                 themeIndex: $themeIndex,
-                use24HourNYC: $use24HourNYC,
-                showAnalogHands: $showAnalogHands
+                use24HourLocal: $use24HourLocal,
+                use24HourNYC: $use24HourNYC
             )
         }
         .onReceive(chronoTimer) { _ in
@@ -244,9 +244,15 @@ struct ContentView: View {
         return level < 0 ? 100 : Int(level * 100)
     }
 
-    private func localTimeString(from date: Date) -> String {
+    private func hoursMinutesString(from date: Date) -> String {
         let f = DateFormatter()
-        f.dateFormat = "HH:mm:ss"
+        f.dateFormat = use24HourLocal ? "HH:mm" : "h:mm"
+        return f.string(from: date)
+    }
+
+    private func secondsString(from date: Date) -> String {
+        let f = DateFormatter()
+        f.dateFormat = use24HourLocal ? ":ss" : ":ss a"
         return f.string(from: date)
     }
 
@@ -274,10 +280,8 @@ struct ContentView: View {
     }
 }
 
-// MARK: - Authentic Rolex-Style Ticks (Minute Dashes + Luminous Dots, Batons & 12 Triangle)
+// MARK: - Rolex-Style Perimeter Ticks (Bottom NYC Area Kept Clear)
 struct RectangularWatchTicks: View {
-    let width: CGFloat
-    let height: CGFloat
     let accentLight: Color
     let accentMid: Color
 
@@ -288,8 +292,10 @@ struct RectangularWatchTicks: View {
             let halfW = size.width / 2 - 4
             let halfH = size.height / 2 - 4
 
-            // 1. 60 fine minute/second dashes around the outer perimeter
+            // 1. Fine minute dashes around perimeter (skip bottom 24...36 near NYC time)
             for i in 0..<60 {
+                if i >= 24 && i <= 36 { continue }
+
                 let deg = Double(i) * 6.0 - 90.0
                 let rad = deg * .pi / 180.0
                 let dx = cos(rad)
@@ -315,9 +321,11 @@ struct RectangularWatchTicks: View {
                 )
             }
 
-            // 2. Rolex Hour Plots (12 = inverted triangle, 3/6/9 = batons, others = luminous dots)
+            // 2. Rolex Hour Plots (skip 5, 6, 7 near bottom NYC area)
             let lumeFill = Color(red: 0.92, green: 0.98, blue: 0.96)
             for h in 0..<12 {
+                if h == 5 || h == 6 || h == 7 { continue }
+
                 let deg = Double(h) * 30.0 - 90.0
                 let rad = deg * .pi / 180.0
                 let dx = cos(rad)
@@ -329,7 +337,6 @@ struct RectangularWatchTicks: View {
                 let center = CGPoint(x: cx + dx * t, y: cy + dy * t)
 
                 if h == 0 {
-                    // 12 o'clock inverted Rolex triangle
                     var tri = Path()
                     tri.move(to: CGPoint(x: center.x - 5.5, y: center.y - 4.5))
                     tri.addLine(to: CGPoint(x: center.x + 5.5, y: center.y - 4.5))
@@ -338,19 +345,11 @@ struct RectangularWatchTicks: View {
                     ctx.fill(tri, with: .color(lumeFill))
                     ctx.stroke(tri, with: .color(accentMid), lineWidth: 1.3)
                 } else if h == 3 || h == 9 {
-                    // 3 & 9 o'clock horizontal luminous baton dashes
                     let rect = CGRect(x: center.x - 6, y: center.y - 2.6, width: 12, height: 5.2)
                     let baton = Path(roundedRect: rect, cornerRadius: 1.6)
                     ctx.fill(baton, with: .color(lumeFill))
                     ctx.stroke(baton, with: .color(accentMid), lineWidth: 1.2)
-                } else if h == 6 {
-                    // 6 o'clock vertical luminous baton dash
-                    let rect = CGRect(x: center.x - 2.6, y: center.y - 5.5, width: 5.2, height: 11)
-                    let baton = Path(roundedRect: rect, cornerRadius: 1.6)
-                    ctx.fill(baton, with: .color(lumeFill))
-                    ctx.stroke(baton, with: .color(accentMid), lineWidth: 1.2)
                 } else {
-                    // 1, 2, 4, 5, 7, 8, 10, 11 o'clock luminous circular dots
                     let r: CGFloat = 3.6
                     let dot = Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
                     ctx.fill(dot, with: .color(lumeFill))
@@ -365,8 +364,8 @@ struct RectangularWatchTicks: View {
 // MARK: - Customization Sheet
 struct CustomizeView: View {
     @Binding var themeIndex: Int
+    @Binding var use24HourLocal: Bool
     @Binding var use24HourNYC: Bool
-    @Binding var showAnalogHands: Bool
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -402,7 +401,7 @@ struct CustomizeView: View {
                     }
                 }
 
-                Toggle("Analog Hands", isOn: $showAnalogHands)
+                Toggle("Local 24-Hour", isOn: $use24HourLocal)
                     .font(.system(size: 13, weight: .semibold))
 
                 Toggle("NYC 24-Hour", isOn: $use24HourNYC)
@@ -415,49 +414,6 @@ struct CustomizeView: View {
                 .tint(.green)
             }
             .padding()
-        }
-    }
-}
-
-// MARK: - Analog Hands
-struct WatchHandsView: View {
-    let date: Date
-    let dialSize: CGFloat
-    let accentLight: Color
-    let accentMid: Color
-
-    var body: some View {
-        let cal = Calendar.current
-        let comps = cal.dateComponents([.hour, .minute, .second, .nanosecond], from: date)
-        let sec = Double(comps.second ?? 0) + Double(comps.nanosecond ?? 0) / 1_000_000_000
-        let min = Double(comps.minute ?? 0) + sec / 60.0
-        let hr = Double((comps.hour ?? 0) % 12) + min / 60.0
-
-        ZStack {
-            RoundedRectangle(cornerRadius: 2)
-                .fill(Color.white.opacity(0.88))
-                .shadow(color: .black.opacity(0.6), radius: 2)
-                .frame(width: 4.5, height: dialSize * 0.25)
-                .offset(y: -dialSize * 0.125)
-                .rotationEffect(.degrees(hr * 30))
-
-            RoundedRectangle(cornerRadius: 2)
-                .fill(Color.white.opacity(0.88))
-                .shadow(color: .black.opacity(0.6), radius: 2)
-                .frame(width: 3.2, height: dialSize * 0.37)
-                .offset(y: -dialSize * 0.185)
-                .rotationEffect(.degrees(min * 6))
-
-            Rectangle()
-                .fill(accentLight)
-                .frame(width: 1.5, height: dialSize * 0.44)
-                .offset(y: -dialSize * 0.18)
-                .rotationEffect(.degrees(sec * 6))
-
-            Circle()
-                .fill(accentMid)
-                .frame(width: 8, height: 8)
-                .overlay(Circle().stroke(Color.black.opacity(0.5), lineWidth: 1))
         }
     }
 }
