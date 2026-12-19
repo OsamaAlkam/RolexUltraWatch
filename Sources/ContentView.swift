@@ -74,78 +74,78 @@ struct ContentView: View {
                     )
                     .ignoresSafeArea(.all)
 
-                    // Frameless floating luxury layout
+                    // Frameless floating luxury layout (all .thin typography)
                     VStack(spacing: 3) {
-                        // ROW 1: Battery (left) | Crown (top middle) | Heart Rate & Customize (right)
-                        VStack(spacing: 1) {
-                            HStack {
-                                HStack(spacing: 2) {
-                                    Image(systemName: "bolt.fill")
-                                        .font(.system(size: 10, weight: .bold))
-                                        .foregroundColor(.green)
-                                    Text("\(batteryPercentage())%")
-                                        .font(.system(size: 12, weight: .heavy, design: .rounded))
-                                        .foregroundColor(.white)
-                                }
-
-                                Spacer()
-
+                        // ROW 1: Crown alone in top middle + OSAMA ALKAM right below it
+                        ZStack(alignment: .topTrailing) {
+                            VStack(spacing: 0) {
                                 Image(systemName: "crown.fill")
-                                    .font(.system(size: 16, weight: .bold))
+                                    .font(.system(size: 15, weight: .thin))
                                     .foregroundColor(theme.accentLight)
-
-                                Spacer()
-
-                                HStack(spacing: 4) {
-                                    HStack(spacing: 2) {
-                                        Image(systemName: "heart.fill")
-                                            .font(.system(size: 10, weight: .bold))
-                                            .foregroundColor(.red)
-                                        Text("\(healthManager.heartRate)")
-                                            .font(.system(size: 12, weight: .heavy, design: .rounded))
-                                            .foregroundColor(.white)
-                                    }
-                                    .onTapGesture { healthManager.refresh() }
-
-                                    Button {
-                                        showCustomizeSheet = true
-                                    } label: {
-                                        Image(systemName: "slider.horizontal.3")
-                                            .font(.system(size: 12, weight: .bold))
-                                            .foregroundColor(theme.accentLight.opacity(0.85))
-                                    }
-                                    .buttonStyle(.plain)
-                                }
+                                Text("OSAMA ALKAM")
+                                    .font(.system(size: 16, weight: .thin, design: .serif))
+                                    .tracking(1.6)
+                                    .foregroundColor(theme.accentLight)
+                                    .minimumScaleFactor(0.8)
+                                    .lineLimit(1)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .onTapGesture {
+                                themeIndex = (themeIndex + 1) % DialTheme.allCases.count
                             }
 
-                            Text("OSAMA ALKAM")
-                                .font(.system(size: 15, weight: .bold, design: .serif))
-                                .tracking(1.4)
-                                .foregroundColor(theme.accentLight)
-                                .minimumScaleFactor(0.8)
-                                .lineLimit(1)
-                                .onTapGesture {
-                                    themeIndex = (themeIndex + 1) % DialTheme.allCases.count
-                                }
+                            Button {
+                                showCustomizeSheet = true
+                            } label: {
+                                Image(systemName: "slider.horizontal.3")
+                                    .font(.system(size: 12, weight: .thin))
+                                    .foregroundColor(theme.accentLight.opacity(0.85))
+                                    .padding(2)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .padding(.top, 12)
+                        .padding(.top, 10)
 
-                        // ROW 2: Day + DD/MM/YYYY — 100% larger (26pt) full-width
+                        // ROW 2: Day + DD/MM/YYYY — large thin full-width
                         HStack(spacing: 6) {
                             Text(dayName(from: now))
-                                .font(.system(size: 24, weight: .bold, design: .rounded))
+                                .font(.system(size: 24, weight: .thin, design: .rounded))
                                 .foregroundColor(theme.accentLight)
                             Text(formattedDate(from: now))
-                                .font(.system(size: 26, weight: .heavy, design: .monospaced))
+                                .font(.system(size: 26, weight: .thin, design: .monospaced))
                                 .foregroundColor(.white)
                         }
                         .fontWidth(.compressed)
                         .minimumScaleFactor(0.65)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity)
-                        .padding(.top, 4)
 
-                        // ROW 3: HUGE single-line HH:mm:ss stretching edge-to-edge (40% larger, compressed tall digits)
+                        // ROW 3: Battery % & Heart Rate BPM right below the Date
+                        HStack {
+                            HStack(spacing: 3) {
+                                Image(systemName: "bolt.fill")
+                                    .font(.system(size: 11, weight: .thin))
+                                    .foregroundColor(.green)
+                                Text("\(batteryPercentage())%")
+                                    .font(.system(size: 15, weight: .thin, design: .rounded))
+                                    .foregroundColor(.white)
+                            }
+
+                            Spacer()
+
+                            HStack(spacing: 3) {
+                                Image(systemName: "heart.fill")
+                                    .font(.system(size: 11, weight: .thin))
+                                    .foregroundColor(.red)
+                                Text("\(healthManager.heartRate) BPM")
+                                    .font(.system(size: 15, weight: .thin, design: .rounded))
+                                    .foregroundColor(.white)
+                            }
+                            .onTapGesture { healthManager.refresh() }
+                        }
+                        .padding(.horizontal, 4)
+
+                        // ROW 4: HUGE single-line HH:mm:ss stretching edge-to-edge
                         (Text(hoursMinutesString(from: now))
                             .foregroundColor(.white)
                          + Text(secondsString(from: now))
@@ -162,14 +162,14 @@ struct ContentView: View {
                             use24HourLocal.toggle()
                         }
 
-                        // ROW 4: Steps & Interactive Chrono
+                        // ROW 5: Steps & Interactive Chrono (all .thin)
                         HStack {
                             VStack(spacing: 0) {
                                 Text("STEPS")
-                                    .font(.system(size: 9.5, weight: .bold))
+                                    .font(.system(size: 10, weight: .thin))
                                     .foregroundColor(.green)
                                 Text("\(healthManager.steps)")
-                                    .font(.system(size: 16, weight: .heavy, design: .monospaced))
+                                    .font(.system(size: 17, weight: .thin, design: .monospaced))
                                     .foregroundColor(.white)
                             }
                             .frame(maxWidth: .infinity)
@@ -177,10 +177,10 @@ struct ContentView: View {
 
                             VStack(spacing: 0) {
                                 Text(chronoRunning ? "CHRONO ●" : "CHRONO")
-                                    .font(.system(size: 9.5, weight: .bold))
+                                    .font(.system(size: 10, weight: .thin))
                                     .foregroundColor(.orange)
                                 Text(formatChrono(chronoSeconds))
-                                    .font(.system(size: 16, weight: .heavy, design: .monospaced))
+                                    .font(.system(size: 17, weight: .thin, design: .monospaced))
                                     .foregroundColor(.white)
                             }
                             .frame(maxWidth: .infinity)
@@ -191,16 +191,16 @@ struct ContentView: View {
                             }
                         }
 
-                        // ROW 5: NYC Time Only (Clean bottom area, no ticks behind it)
+                        // ROW 6: NYC Time Only (all .thin)
                         HStack(spacing: 6) {
                             Image(systemName: "globe.americas.fill")
-                                .font(.system(size: 13))
+                                .font(.system(size: 13, weight: .thin))
                                 .foregroundColor(theme.accentLight)
                             Text("NYC")
-                                .font(.system(size: 15, weight: .heavy))
+                                .font(.system(size: 16, weight: .thin))
                                 .foregroundColor(theme.accentLight)
                             Text(nycTimeString(from: now))
-                                .font(.system(size: 18, weight: .heavy, design: .monospaced))
+                                .font(.system(size: 19, weight: .thin, design: .monospaced))
                                 .foregroundColor(.white)
                         }
                         .padding(.bottom, 2)
