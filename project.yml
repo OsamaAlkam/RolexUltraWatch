@@ -7,16 +7,11 @@ targets:
     platform: watchOS
     deploymentTarget: "10.0"
     sources: [Sources]
-    info:
-      path: Info.plist
-      properties:
-        CFBundleDisplayName: RolexUltra
-        WKApplication: true
-        WKWatchOnly: true
-        NSHealthShareUsageDescription: "Read heart rate and steps for the watch face."
     settings:
       base:
         CODE_SIGN_STYLE: Automatic
+        INFOPLIST_FILE: Info.plist
+        GENERATE_INFOPLIST_FILE: NO
     entitlements:
       path: RolexUltraWatch.entitlements
       properties:
