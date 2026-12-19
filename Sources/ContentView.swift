@@ -239,11 +239,13 @@ struct ContentView: View {
                         }
                     }
                     .padding(.horizontal, 8)
-                    .padding(.vertical, 8)
+                    .padding(.vertical, 4)
+                    .offset(y: -26)
 
                     // Optional Sweeping Analog Hands Overlay
                     if showAnalogHands {
                         WatchHandsView(date: now, dialSize: min(w, h) * 0.86, accentLight: theme.accentLight, accentMid: theme.accentMid)
+                            .offset(y: -26)
                             .allowsHitTesting(false)
                     }
                 }
