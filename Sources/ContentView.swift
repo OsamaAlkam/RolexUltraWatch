@@ -71,6 +71,16 @@ struct ContentView: View {
                     )
                     .ignoresSafeArea(.all)
 
+                    // Tiny dashes framing the entire rounded watch screen
+                    RoundedRectangle(cornerRadius: 36, style: .continuous)
+                        .stroke(
+                            theme.accentLight.opacity(0.75),
+                            style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [2.5, 4.5])
+                        )
+                        .padding(3)
+                        .ignoresSafeArea(.all)
+                        .allowsHitTesting(false)
+
                     // Frameless floating luxury layout (all .thin typography)
                     VStack(spacing: 3) {
                         // ROW 1: Crown alone in top middle + OSAMA ALKAM right below it
