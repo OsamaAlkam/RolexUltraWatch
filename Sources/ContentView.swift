@@ -145,18 +145,19 @@ struct ContentView: View {
                         }
                         .padding(.top, 7)
 
-                        // ROW 3: HUGE single-line HH:mm:ss stretching edge-to-edge (uniform size)
+                        // ROW 3: HUGE single-line HH:mm:ss stretching edge-to-edge (40% larger, compressed tall digits)
                         (Text(hoursMinutesString(from: now))
                             .foregroundColor(.white)
                          + Text(secondsString(from: now))
                             .foregroundColor(theme.accentLight))
-                        .font(.system(size: 64, weight: .thin, design: .rounded))
+                        .font(.system(size: 90, weight: .thin, design: .rounded))
+                        .fontWidth(.compressed)
                         .monospacedDigit()
                         .minimumScaleFactor(0.45)
                         .lineLimit(1)
                         .shadow(color: .black.opacity(0.65), radius: 2)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .padding(.horizontal, -10)
+                        .padding(.horizontal, -14)
                         .onTapGesture {
                             use24HourLocal.toggle()
                         }
