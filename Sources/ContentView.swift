@@ -145,20 +145,20 @@ struct ContentView: View {
                         }
                         .padding(.top, 7)
 
-                        // ROW 3: HUGE, sleek thin Hours & Minutes + Seconds directly below
-                        VStack(spacing: -10) {
+                        // ROW 3: HUGE single-line HH:mm:ss stretching edge-to-edge
+                        HStack(alignment: .firstTextBaseline, spacing: 0) {
                             Text(hoursMinutesString(from: now))
-                                .font(.system(size: 88, weight: .thin, design: .rounded))
                                 .foregroundColor(.white)
-                                .minimumScaleFactor(0.55)
-                                .lineLimit(1)
-                                .shadow(color: .black.opacity(0.65), radius: 2)
-
                             Text(secondsString(from: now))
-                                .font(.system(size: 38, weight: .light, design: .monospaced))
                                 .foregroundColor(theme.accentLight)
                         }
+                        .font(.system(size: 64, weight: .thin, design: .rounded))
+                        .monospacedDigit()
+                        .minimumScaleFactor(0.45)
+                        .lineLimit(1)
+                        .shadow(color: .black.opacity(0.65), radius: 2)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .padding(.horizontal, -10)
                         .onTapGesture {
                             use24HourLocal.toggle()
                         }
