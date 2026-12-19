@@ -1,0 +1,17 @@
+name: RolexUltraWatch
+options:
+  bundleIdPrefix: com.osama
+targets:
+  RolexUltraWatch:
+    type: application
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources: [Sources]
+    settings:
+      base:
+        CODE_SIGN_STYLE: Automatic
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "Read heart rate and steps for the watch face."
+    entitlements:
+      path: RolexUltraWatch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
