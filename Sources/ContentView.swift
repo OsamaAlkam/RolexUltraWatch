@@ -71,13 +71,13 @@ struct ContentView: View {
                     )
                     .ignoresSafeArea(.all)
 
-                    // Tiny dashes framing the entire rounded watch screen
-                    RoundedRectangle(cornerRadius: 36, style: .continuous)
+                    // Tiny dashes framing the exact Apple Watch Ultra 49mm rounded screen curve
+                    RoundedRectangle(cornerRadius: 52, style: .continuous)
                         .stroke(
                             theme.accentLight.opacity(0.75),
                             style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [2.5, 4.5])
                         )
-                        .padding(3)
+                        .padding(4)
                         .ignoresSafeArea(.all)
                         .allowsHitTesting(false)
 
