@@ -12,6 +12,7 @@ targets:
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_WKApplication: YES
+        INFOPLIST_KEY_WKWatchOnly: YES
         INFOPLIST_KEY_CFBundleDisplayName: "RolexUltra"
         INFOPLIST_KEY_NSHealthShareUsageDescription: "Read heart rate and steps for the watch face."
     entitlements:
