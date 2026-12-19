@@ -46,11 +46,8 @@ struct ContentView: View {
     @AppStorage("use24HourNYC") private var use24HourNYC: Bool = true
     @AppStorage("use24HourLocal") private var use24HourLocal: Bool = true
 
-    @State private var chronoRunning = false
-    @State private var chronoSeconds = 0
+    @State private var manualPrayerIndex: Int? = nil
     @State private var showCustomizeSheet = false
-
-    private let chronoTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     private var theme: DialTheme {
         DialTheme(rawValue: themeIndex) ?? .emerald
@@ -175,19 +172,26 @@ struct ContentView: View {
                             .frame(maxWidth: .infinity)
                             .onTapGesture { healthManager.refresh() }
 
+                            // Prayer Time (Amman, Jordan — tap to cycle all 5 prayers, long-press for next)
+                            let prayer = currentPrayerDisplay(for: now)
                             VStack(spacing: 0) {
-                                Text(chronoRunning ? "CHRONO ●" : "CHRONO")
+                                Text(prayer.name)
                                     .font(.system(size: 10, weight: .thin))
-                                    .foregroundColor(.orange)
-                                Text(formatChrono(chronoSeconds))
+                                    .foregroundColor(theme.accentLight)
+                                Text(prayer.time)
                                     .font(.system(size: 17, weight: .thin, design: .monospaced))
                                     .foregroundColor(.white)
                             }
                             .frame(maxWidth: .infinity)
-                            .onTapGesture { chronoRunning.toggle() }
+                            .onTapGesture {
+                                if let idx = manualPrayerIndex {
+                                    manualPrayerIndex = (idx + 1) % 5
+                                } else {
+                                    manualPrayerIndex = (PrayerTimeCalculator.nextPrayerIndex(for: now) + 1) % 5
+                                }
+                            }
                             .onLongPressGesture {
-                                chronoRunning = false
-                                chronoSeconds = 0
+                                manualPrayerIndex = nil
                             }
                         }
 
@@ -224,9 +228,6 @@ struct ContentView: View {
                 use24HourLocal: $use24HourLocal,
                 use24HourNYC: $use24HourNYC
             )
-        }
-        .onReceive(chronoTimer) { _ in
-            if chronoRunning { chronoSeconds += 1 }
         }
         .onAppear {
             WKInterfaceDevice.current().isBatteryMonitoringEnabled = true
@@ -271,8 +272,78 @@ struct ContentView: View {
         return f.string(from: date)
     }
 
-    private func formatChrono(_ totalSeconds: Int) -> String {
-        String(format: "%02d:%02d", (totalSeconds / 60) % 60, totalSeconds % 60)
+    private func currentPrayerDisplay(for date: Date) -> (name: String, time: String) {
+        let list = PrayerTimeCalculator.prayers(for: date)
+        let idx = manualPrayerIndex ?? PrayerTimeCalculator.nextPrayerIndex(for: date)
+        let item = list[idx % list.count]
+        return (item.name, item.formatted)
+    }
+}
+
+// MARK: - Offline Prayer Time Calculator (Amman, Jordan — 31.9539° N, 35.9106° E, UTC+3, Fajr/Isha 18°)
+struct PrayerTimeCalculator {
+    static let lat = 31.9539
+    static let lon = 35.9106
+    static let tzOffset = 3.0 // Asia/Amman (UTC+3)
+
+    static func prayers(for date: Date) -> [(name: String, hours: Double, formatted: String)] {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Amman") ?? .current
+        let dayOfYear = Double(cal.ordinality(of: .day, in: .year, for: date) ?? 1)
+
+        // Solar declination & equation of time
+        let gamma = 2.0 * .pi / 365.0 * (dayOfYear - 1.0)
+        let eqTime = 229.18 * (0.000075 + 0.001868 * cos(gamma) - 0.032077 * sin(gamma)
+                               - 0.014615 * cos(2 * gamma) - 0.040849 * sin(2 * gamma))
+        let decl = 0.006918 - 0.399912 * cos(gamma) + 0.070257 * sin(gamma)
+                   - 0.006758 * cos(2 * gamma) + 0.000907 * sin(2 * gamma)
+                   - 0.002697 * cos(3 * gamma) + 0.00148 * sin(3 * gamma)
+
+        let dhuhr = 12.0 + tzOffset - (lon / 15.0) - (eqTime / 60.0)
+
+        func hourAngle(altitudeDeg: Double) -> Double {
+            let latRad = lat * .pi / 180.0
+            let altRad = altitudeDeg * .pi / 180.0
+            let cosH = (sin(altRad) - sin(latRad) * sin(decl)) / (cos(latRad) * cos(decl))
+            let clamped = max(-1.0, min(1.0, cosH))
+            return acos(clamped) * 180.0 / .pi / 15.0
+        }
+
+        let fajr = dhuhr - hourAngle(altitudeDeg: -18.0)
+        let maghrib = dhuhr + hourAngle(altitudeDeg: -0.833)
+        let isha = dhuhr + hourAngle(altitudeDeg: -18.0)
+
+        // Shafi'i / Standard Asr (shadow = 1 + tan(|lat - decl|))
+        let latRad = lat * .pi / 180.0
+        let asrAlt = atan(1.0 / (1.0 + tan(abs(latRad - decl)))) * 180.0 / .pi
+        let asr = dhuhr + hourAngle(altitudeDeg: asrAlt)
+
+        return [
+            ("FAJR", fajr, formatHours(fajr)),
+            ("DHUHR", dhuhr, formatHours(dhuhr)),
+            ("ASR", asr, formatHours(asr)),
+            ("MAGHRIB", maghrib, formatHours(maghrib)),
+            ("ISHA", isha, formatHours(isha))
+        ]
+    }
+
+    static func nextPrayerIndex(for date: Date) -> Int {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Amman") ?? .current
+        let comps = cal.dateComponents([.hour, .minute], from: date)
+        let nowHours = Double(comps.hour ?? 0) + Double(comps.minute ?? 0) / 60.0
+        let list = prayers(for: date)
+        for (i, p) in list.enumerated() {
+            if p.hours > nowHours { return i }
+        }
+        return 0 // Next day's Fajr
+    }
+
+    private static func formatHours(_ h: Double) -> String {
+        let normalized = (h.truncatingRemainder(dividingBy: 24.0) + 24.0).truncatingRemainder(dividingBy: 24.0)
+        let hh = Int(normalized)
+        let mm = Int((normalized - Double(hh)) * 60.0)
+        return String(format: "%02d:%02d", hh, mm)
     }
 }
 
