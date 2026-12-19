@@ -76,74 +76,74 @@ struct ContentView: View {
 
                     // Frameless floating luxury layout
                     VStack(spacing: 3) {
-                        // ROW 1: Crown alone at top middle + OSAMA ALKAM right below it
-                        ZStack(alignment: .topTrailing) {
-                            VStack(spacing: 0) {
+                        // ROW 1: Battery (left) | Crown (top middle) | Heart Rate & Customize (right)
+                        VStack(spacing: 1) {
+                            HStack {
+                                HStack(spacing: 2) {
+                                    Image(systemName: "bolt.fill")
+                                        .font(.system(size: 10, weight: .bold))
+                                        .foregroundColor(.green)
+                                    Text("\(batteryPercentage())%")
+                                        .font(.system(size: 12, weight: .heavy, design: .rounded))
+                                        .foregroundColor(.white)
+                                }
+
+                                Spacer()
+
                                 Image(systemName: "crown.fill")
                                     .font(.system(size: 16, weight: .bold))
                                     .foregroundColor(theme.accentLight)
-                                Text("OSAMA ALKAM")
-                                    .font(.system(size: 15, weight: .bold, design: .serif))
-                                    .tracking(1.4)
-                                    .foregroundColor(theme.accentLight)
-                                    .minimumScaleFactor(0.8)
-                                    .lineLimit(1)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .onTapGesture {
-                                themeIndex = (themeIndex + 1) % DialTheme.allCases.count
+
+                                Spacer()
+
+                                HStack(spacing: 4) {
+                                    HStack(spacing: 2) {
+                                        Image(systemName: "heart.fill")
+                                            .font(.system(size: 10, weight: .bold))
+                                            .foregroundColor(.red)
+                                        Text("\(healthManager.heartRate)")
+                                            .font(.system(size: 12, weight: .heavy, design: .rounded))
+                                            .foregroundColor(.white)
+                                    }
+                                    .onTapGesture { healthManager.refresh() }
+
+                                    Button {
+                                        showCustomizeSheet = true
+                                    } label: {
+                                        Image(systemName: "slider.horizontal.3")
+                                            .font(.system(size: 12, weight: .bold))
+                                            .foregroundColor(theme.accentLight.opacity(0.85))
+                                    }
+                                    .buttonStyle(.plain)
+                                }
                             }
 
-                            // Subtle Customize Icon (top-right)
-                            Button {
-                                showCustomizeSheet = true
-                            } label: {
-                                Image(systemName: "slider.horizontal.3")
-                                    .font(.system(size: 13, weight: .bold))
-                                    .foregroundColor(theme.accentLight.opacity(0.85))
-                                    .padding(4)
-                            }
-                            .buttonStyle(.plain)
+                            Text("OSAMA ALKAM")
+                                .font(.system(size: 15, weight: .bold, design: .serif))
+                                .tracking(1.4)
+                                .foregroundColor(theme.accentLight)
+                                .minimumScaleFactor(0.8)
+                                .lineLimit(1)
+                                .onTapGesture {
+                                    themeIndex = (themeIndex + 1) % DialTheme.allCases.count
+                                }
                         }
-                        .padding(.top, 13)
+                        .padding(.top, 12)
 
-                        // ROW 2: Battery % | Day + DD/MM/YYYY | Heart Rate BPM
-                        HStack(spacing: 4) {
-                            HStack(spacing: 2) {
-                                Image(systemName: "bolt.fill")
-                                    .font(.system(size: 10, weight: .bold))
-                                    .foregroundColor(.green)
-                                Text("\(batteryPercentage())%")
-                                    .font(.system(size: 13, weight: .heavy, design: .rounded))
-                                    .foregroundColor(.white)
-                            }
-
-                            Spacer(minLength: 2)
-
-                            HStack(spacing: 4) {
-                                Text(dayName(from: now))
-                                    .font(.system(size: 12, weight: .bold))
-                                    .foregroundColor(theme.accentLight)
-                                Text(formattedDate(from: now))
-                                    .font(.system(size: 13, weight: .heavy, design: .monospaced))
-                                    .foregroundColor(.white)
-                                    .minimumScaleFactor(0.75)
-                                    .lineLimit(1)
-                            }
-
-                            Spacer(minLength: 2)
-
-                            HStack(spacing: 2) {
-                                Image(systemName: "heart.fill")
-                                    .font(.system(size: 10, weight: .bold))
-                                    .foregroundColor(.red)
-                                Text("\(healthManager.heartRate)")
-                                    .font(.system(size: 13, weight: .heavy, design: .rounded))
-                                    .foregroundColor(.white)
-                            }
-                            .onTapGesture { healthManager.refresh() }
+                        // ROW 2: Day + DD/MM/YYYY — 100% larger (26pt) full-width
+                        HStack(spacing: 6) {
+                            Text(dayName(from: now))
+                                .font(.system(size: 24, weight: .bold, design: .rounded))
+                                .foregroundColor(theme.accentLight)
+                            Text(formattedDate(from: now))
+                                .font(.system(size: 26, weight: .heavy, design: .monospaced))
+                                .foregroundColor(.white)
                         }
-                        .padding(.top, 7)
+                        .fontWidth(.compressed)
+                        .minimumScaleFactor(0.65)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 4)
 
                         // ROW 3: HUGE single-line HH:mm:ss stretching edge-to-edge (40% larger, compressed tall digits)
                         (Text(hoursMinutesString(from: now))
