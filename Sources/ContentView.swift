@@ -145,13 +145,11 @@ struct ContentView: View {
                         }
                         .padding(.top, 7)
 
-                        // ROW 3: HUGE single-line HH:mm:ss stretching edge-to-edge
-                        HStack(alignment: .firstTextBaseline, spacing: 0) {
-                            Text(hoursMinutesString(from: now))
-                                .foregroundColor(.white)
-                            Text(secondsString(from: now))
-                                .foregroundColor(theme.accentLight)
-                        }
+                        // ROW 3: HUGE single-line HH:mm:ss stretching edge-to-edge (uniform size)
+                        (Text(hoursMinutesString(from: now))
+                            .foregroundColor(.white)
+                         + Text(secondsString(from: now))
+                            .foregroundColor(theme.accentLight))
                         .font(.system(size: 64, weight: .thin, design: .rounded))
                         .monospacedDigit()
                         .minimumScaleFactor(0.45)
