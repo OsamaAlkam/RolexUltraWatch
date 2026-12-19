@@ -112,6 +112,7 @@ struct ContentView: View {
                             }
                             .buttonStyle(.plain)
                         }
+                        .padding(.top, 13)
 
                         // ROW 2: Battery % | Day + DD/MM/YYYY | Heart Rate BPM
                         HStack(spacing: 4) {
@@ -149,6 +150,7 @@ struct ContentView: View {
                             }
                             .onTapGesture { healthManager.refresh() }
                         }
+                        .padding(.top, 7)
 
                         // ROW 3: HUGE, sleek thin Hours & Minutes + Seconds directly below
                         VStack(spacing: -8) {
