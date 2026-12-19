@@ -1,5 +1,6 @@
 import SwiftUI
 import HealthKit
+import UserNotifications
 
 // MARK: - Dial Themes
 enum DialTheme: Int, CaseIterable {
@@ -45,8 +46,10 @@ struct ContentView: View {
     @AppStorage("selectedTheme") private var themeIndex: Int = 0
     @AppStorage("use24HourNYC") private var use24HourNYC: Bool = true
     @AppStorage("use24HourLocal") private var use24HourLocal: Bool = true
+    @AppStorage("prayerAlertsEnabled") private var prayerAlertsEnabled: Bool = true
 
     @State private var manualPrayerIndex: Int? = nil
+    @State private var lastAlertKey: String = ""
     @State private var showCustomizeSheet = false
 
     private var theme: DialTheme {
@@ -237,12 +240,30 @@ struct ContentView: View {
             CustomizeView(
                 themeIndex: $themeIndex,
                 use24HourLocal: $use24HourLocal,
-                use24HourNYC: $use24HourNYC
+                use24HourNYC: $use24HourNYC,
+                prayerAlertsEnabled: $prayerAlertsEnabled
             )
+        }
+        .onChange(of: prayerAlertsEnabled) { _, enabled in
+            if enabled {
+                PrayerAlertManager.requestAndSchedule()
+            } else {
+                PrayerAlertManager.cancelAll()
+            }
+        }
+        .onReceive(Timer.publish(every: 20, on: .main, in: .common).autoconnect()) { now in
+            guard prayerAlertsEnabled else { return }
+            if let key = PrayerAlertManager.checkForegroundTenMinAlert(for: now), key != lastAlertKey {
+                lastAlertKey = key
+                WKInterfaceDevice.current().play(.notification)
+            }
         }
         .onAppear {
             WKInterfaceDevice.current().isBatteryMonitoringEnabled = true
             healthManager.requestAuthorization()
+            if prayerAlertsEnabled {
+                PrayerAlertManager.requestAndSchedule()
+            }
         }
     }
 
@@ -444,6 +465,7 @@ struct CustomizeView: View {
     @Binding var themeIndex: Int
     @Binding var use24HourLocal: Bool
     @Binding var use24HourNYC: Bool
+    @Binding var prayerAlertsEnabled: Bool
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -485,6 +507,9 @@ struct CustomizeView: View {
                 Toggle("NYC 24-Hour", isOn: $use24HourNYC)
                     .font(.system(size: 13, weight: .semibold))
 
+                Toggle("تنبيه الصلاة (-10 د)", isOn: $prayerAlertsEnabled)
+                    .font(.system(size: 13, weight: .semibold))
+
                 Button("Done") {
                     dismiss()
                 }
@@ -493,6 +518,79 @@ struct CustomizeView: View {
             }
             .padding()
         }
+    }
+}
+
+// MARK: - Prayer Alert Manager (Vibrate 10 min before Dhuhr, Asr, Maghrib, Isha — Excludes Fajr)
+enum PrayerAlertManager {
+    private static let excludedPrayer = "الفجر"
+
+    static func requestAndSchedule() {
+        let center = UNUserNotificationCenter.current()
+        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            guard granted else { return }
+            scheduleTodayAndTomorrow()
+        }
+    }
+
+    static func cancelAll() {
+        UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+    }
+
+    static func scheduleTodayAndTomorrow() {
+        let center = UNUserNotificationCenter.current()
+        center.removeAllPendingNotificationRequests()
+
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Amman") ?? .current
+        let now = Date()
+
+        for dayOffset in 0...1 {
+            guard let targetDay = cal.date(byAdding: .day, value: dayOffset, to: now) else { continue }
+            let dayComps = cal.dateComponents([.year, .month, .day], from: targetDay)
+            let prayers = PrayerTimeCalculator.prayers(for: targetDay)
+
+            for p in prayers {
+                if p.name == excludedPrayer { continue } // Exclude Fajr
+
+                let alertHours = p.hours - (10.0 / 60.0) // 10 minutes before prayer
+                let hh = Int(alertHours)
+                let mm = Int((alertHours - Double(hh)) * 60.0)
+
+                var triggerComps = dayComps
+                triggerComps.hour = hh
+                triggerComps.minute = mm
+                triggerComps.second = 0
+
+                if let fireDate = cal.date(from: triggerComps), fireDate > now {
+                    let content = UNMutableNotificationContent()
+                    content.title = "اقترب موعد صلاة \(p.name)"
+                    content.body = "باقي ١٠ دقائق على صلاة \(p.name) (\(p.formatted))"
+                    content.sound = .default
+
+                    let trigger = UNCalendarNotificationTrigger(dateMatching: triggerComps, repeats: false)
+                    let id = "prayer_\(dayComps.year ?? 0)_\(dayComps.month ?? 0)_\(dayComps.day ?? 0)_\(p.name)"
+                    center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+                }
+            }
+        }
+    }
+
+    /// Returns a unique key if we are currently 10 minutes before Dhuhr/Asr/Maghrib/Isha (excludes Fajr)
+    static func checkForegroundTenMinAlert(for date: Date) -> String? {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Amman") ?? .current
+        let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        let nowMins = (comps.hour ?? 0) * 60 + (comps.minute ?? 0)
+
+        for p in PrayerTimeCalculator.prayers(for: date) {
+            if p.name == excludedPrayer { continue }
+            let prayerMins = Int((p.hours * 60.0).rounded())
+            if nowMins == prayerMins - 10 {
+                return "\(comps.year ?? 0)-\(comps.month ?? 0)-\(comps.day ?? 0)-\(p.name)"
+            }
+        }
+        return nil
     }
 }
 
