@@ -205,7 +205,7 @@ struct ContentView: View {
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
-                    .offset(y: -22)
+                    .offset(y: -2)
 
                     // Sweeping Analog Hands Overlay
                     if showAnalogHands {
@@ -215,7 +215,7 @@ struct ContentView: View {
                             accentLight: theme.accentLight,
                             accentMid: theme.accentMid
                         )
-                        .offset(y: -22)
+                        .offset(y: -2)
                         .allowsHitTesting(false)
                     }
                 }
@@ -274,7 +274,7 @@ struct ContentView: View {
     }
 }
 
-// MARK: - Full-Screen Rectangular Analog Watch Ticks (60 Minute + 12 Hour)
+// MARK: - Authentic Rolex-Style Ticks (Minute Dashes + Luminous Dots, Batons & 12 Triangle)
 struct RectangularWatchTicks: View {
     let width: CGFloat
     let height: CGFloat
@@ -285,26 +285,24 @@ struct RectangularWatchTicks: View {
         Canvas { ctx, size in
             let cx = size.width / 2
             let cy = size.height / 2
-            let halfW = size.width / 2 - 3
-            let halfH = size.height / 2 - 3
+            let halfW = size.width / 2 - 4
+            let halfH = size.height / 2 - 4
 
+            // 1. 60 fine minute/second dashes around the outer perimeter
             for i in 0..<60 {
-                let isHour = i % 5 == 0
                 let deg = Double(i) * 6.0 - 90.0
                 let rad = deg * .pi / 180.0
                 let dx = cos(rad)
                 let dy = sin(rad)
 
-                // Ray intersection with rectangular screen edge
                 let tx = abs(dx) > 0.0001 ? halfW / abs(dx) : .infinity
                 let ty = abs(dy) > 0.0001 ? halfH / abs(dy) : .infinity
                 let tOuter = min(tx, ty)
 
-                let tickLen: CGFloat = isHour ? 11 : 5
-                let tInner = max(0, tOuter - tickLen)
-
+                let isHour = i % 5 == 0
+                let dashLen: CGFloat = isHour ? 6 : 3.5
                 let p1 = CGPoint(x: cx + dx * tOuter, y: cy + dy * tOuter)
-                let p2 = CGPoint(x: cx + dx * tInner, y: cy + dy * tInner)
+                let p2 = CGPoint(x: cx + dx * (tOuter - dashLen), y: cy + dy * (tOuter - dashLen))
 
                 var path = Path()
                 path.move(to: p1)
@@ -312,9 +310,52 @@ struct RectangularWatchTicks: View {
 
                 ctx.stroke(
                     path,
-                    with: .color(isHour ? accentLight : accentMid.opacity(0.55)),
-                    style: StrokeStyle(lineWidth: isHour ? 2.6 : 1.0, lineCap: .round)
+                    with: .color(isHour ? accentLight.opacity(0.9) : accentMid.opacity(0.45)),
+                    style: StrokeStyle(lineWidth: isHour ? 1.5 : 0.9, lineCap: .round)
                 )
+            }
+
+            // 2. Rolex Hour Plots (12 = inverted triangle, 3/6/9 = batons, others = luminous dots)
+            let lumeFill = Color(red: 0.92, green: 0.98, blue: 0.96)
+            for h in 0..<12 {
+                let deg = Double(h) * 30.0 - 90.0
+                let rad = deg * .pi / 180.0
+                let dx = cos(rad)
+                let dy = sin(rad)
+
+                let tx = abs(dx) > 0.0001 ? (halfW - 9) / abs(dx) : .infinity
+                let ty = abs(dy) > 0.0001 ? (halfH - 9) / abs(dy) : .infinity
+                let t = min(tx, ty)
+                let center = CGPoint(x: cx + dx * t, y: cy + dy * t)
+
+                if h == 0 {
+                    // 12 o'clock inverted Rolex triangle
+                    var tri = Path()
+                    tri.move(to: CGPoint(x: center.x - 5.5, y: center.y - 4.5))
+                    tri.addLine(to: CGPoint(x: center.x + 5.5, y: center.y - 4.5))
+                    tri.addLine(to: CGPoint(x: center.x, y: center.y + 5.5))
+                    tri.closeSubpath()
+                    ctx.fill(tri, with: .color(lumeFill))
+                    ctx.stroke(tri, with: .color(accentMid), lineWidth: 1.3)
+                } else if h == 3 || h == 9 {
+                    // 3 & 9 o'clock horizontal luminous baton dashes
+                    let rect = CGRect(x: center.x - 6, y: center.y - 2.6, width: 12, height: 5.2)
+                    let baton = Path(roundedRect: rect, cornerRadius: 1.6)
+                    ctx.fill(baton, with: .color(lumeFill))
+                    ctx.stroke(baton, with: .color(accentMid), lineWidth: 1.2)
+                } else if h == 6 {
+                    // 6 o'clock vertical luminous baton dash
+                    let rect = CGRect(x: center.x - 2.6, y: center.y - 5.5, width: 5.2, height: 11)
+                    let baton = Path(roundedRect: rect, cornerRadius: 1.6)
+                    ctx.fill(baton, with: .color(lumeFill))
+                    ctx.stroke(baton, with: .color(accentMid), lineWidth: 1.2)
+                } else {
+                    // 1, 2, 4, 5, 7, 8, 10, 11 o'clock luminous circular dots
+                    let r: CGFloat = 3.6
+                    let dot = Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
+                    ctx.fill(dot, with: .color(lumeFill))
+                    ctx.stroke(dot, with: .color(accentMid), lineWidth: 1.2)
+                }
             }
         }
         .allowsHitTesting(false)
