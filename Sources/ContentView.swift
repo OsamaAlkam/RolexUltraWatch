@@ -57,7 +57,8 @@ struct ContentView: View {
     }
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.25)) { context in
+        NavigationStack {
+            TimelineView(.periodic(from: .now, by: 0.25)) { context in
             let now = context.date
             GeometryReader { geo in
                 let w = geo.size.width
@@ -218,10 +219,11 @@ struct ContentView: View {
                 }
             }
             .ignoresSafeArea(.all)
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationBarHidden(true)
+            .navigationBarBackButtonHidden(true)
         }
-        // Hide the system top-right watchOS status bar clock
-        .toolbar(.hidden, for: .navigationBar)
-        .navigationBarBackButtonHidden(true)
         .sheet(isPresented: $showCustomizeSheet) {
             CustomizeView(
                 themeIndex: $themeIndex,
