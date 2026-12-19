@@ -176,7 +176,7 @@ struct ContentView: View {
                             let prayer = currentPrayerDisplay(for: now)
                             VStack(spacing: 0) {
                                 Text(prayer.name)
-                                    .font(.system(size: 10, weight: .thin))
+                                    .font(.system(size: 12, weight: .thin))
                                     .foregroundColor(theme.accentLight)
                                 Text(prayer.time)
                                     .font(.system(size: 17, weight: .thin, design: .monospaced))
@@ -319,11 +319,11 @@ struct PrayerTimeCalculator {
         let asr = dhuhr + hourAngle(altitudeDeg: asrAlt)
 
         return [
-            ("FAJR", fajr, formatHours(fajr)),
-            ("DHUHR", dhuhr, formatHours(dhuhr)),
-            ("ASR", asr, formatHours(asr)),
-            ("MAGHRIB", maghrib, formatHours(maghrib)),
-            ("ISHA", isha, formatHours(isha))
+            ("الفجر", fajr, formatHours(fajr)),
+            ("الظهر", dhuhr, formatHours(dhuhr)),
+            ("العصر", asr, formatHours(asr)),
+            ("المغرب", maghrib, formatHours(maghrib)),
+            ("العشاء", isha, formatHours(isha))
         ]
     }
 
