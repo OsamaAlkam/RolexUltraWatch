@@ -153,16 +153,16 @@ struct ContentView: View {
                         .padding(.top, 7)
 
                         // ROW 3: HUGE, sleek thin Hours & Minutes + Seconds directly below
-                        VStack(spacing: -8) {
+                        VStack(spacing: -10) {
                             Text(hoursMinutesString(from: now))
-                                .font(.system(size: 72, weight: .thin, design: .rounded))
+                                .font(.system(size: 88, weight: .thin, design: .rounded))
                                 .foregroundColor(.white)
-                                .minimumScaleFactor(0.65)
+                                .minimumScaleFactor(0.55)
                                 .lineLimit(1)
                                 .shadow(color: .black.opacity(0.65), radius: 2)
 
                             Text(secondsString(from: now))
-                                .font(.system(size: 24, weight: .light, design: .monospaced))
+                                .font(.system(size: 28, weight: .light, design: .monospaced))
                                 .foregroundColor(theme.accentLight)
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
