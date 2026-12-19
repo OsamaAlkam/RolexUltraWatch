@@ -1,26 +1,60 @@
 import SwiftUI
 import HealthKit
 
-// MARK: - Rectangular Apple Watch Ultra × Rolex (Osama Edition)
+// MARK: - Dial Themes
+enum DialTheme: Int, CaseIterable {
+    case emerald = 0
+    case obsidian = 1
+    case royal = 2
+    case nightRed = 3
 
+    var name: String {
+        switch self {
+        case .emerald: return "EMERALD"
+        case .obsidian: return "OBSIDIAN"
+        case .royal: return "ROYAL"
+        case .nightRed: return "NIGHT"
+        }
+    }
+
+    var bgColors: [Color] {
+        switch self {
+        case .emerald:
+            return [Color(red: 0.06, green: 0.42, blue: 0.25), Color(red: 0.02, green: 0.18, blue: 0.10), Color(red: 0.01, green: 0.06, blue: 0.04)]
+        case .obsidian:
+            return [Color(red: 0.15, green: 0.17, blue: 0.21), Color(red: 0.06, green: 0.07, blue: 0.09), Color.black]
+        case .royal:
+            return [Color(red: 0.08, green: 0.25, blue: 0.55), Color(red: 0.04, green: 0.11, blue: 0.27), Color(red: 0.01, green: 0.04, blue: 0.10)]
+        case .nightRed:
+            return [Color(red: 0.18, green: 0.02, blue: 0.02), Color(red: 0.07, green: 0.01, blue: 0.01), Color.black]
+        }
+    }
+
+    var accentLight: Color {
+        self == .nightRed ? Color(red: 1.0, green: 0.35, blue: 0.35) : Color(red: 0.96, green: 0.88, blue: 0.61)
+    }
+
+    var accentMid: Color {
+        self == .nightRed ? Color(red: 0.85, green: 0.15, blue: 0.15) : Color(red: 0.83, green: 0.69, blue: 0.22)
+    }
+}
+
+// MARK: - Main Watch Face View
 struct ContentView: View {
     @StateObject private var healthManager = HealthManager()
+    @AppStorage("selectedTheme") private var themeIndex: Int = 0
+    @AppStorage("use24HourNYC") private var use24HourNYC: Bool = true
+    @AppStorage("showAnalogHands") private var showAnalogHands: Bool = true
+
     @State private var chronoRunning = false
     @State private var chronoSeconds = 0
-    @State private var selectedGmtIndex = 0
-
-    private let gmtCities: [(code: String, name: String, tz: String)] = [
-        ("AMM", "AMMAN", "Asia/Amman"),
-        ("LON", "LONDON", "Europe/London"),
-        ("NYC", "NEW YORK", "America/New_York"),
-        ("TYO", "TOKYO", "Asia/Tokyo"),
-        ("DXB", "DUBAI", "Asia/Dubai")
-    ]
+    @State private var showCustomizeSheet = false
 
     private let chronoTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
-    private let goldLight = Color(red: 0.96, green: 0.88, blue: 0.61)
-    private let goldMid = Color(red: 0.83, green: 0.69, blue: 0.22)
+    private var theme: DialTheme {
+        DialTheme(rawValue: themeIndex) ?? .emerald
+    }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.1)) { context in
@@ -30,194 +64,197 @@ struct ContentView: View {
                 let h = geo.size.height
 
                 ZStack {
-                    // Full-bleed Rectangular Emerald Sunburst Dial
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    // Full-bleed Rectangular Luxury Dial
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
                         .fill(
                             RadialGradient(
-                                colors: [
-                                    Color(red: 0.06, green: 0.38, blue: 0.24),
-                                    Color(red: 0.02, green: 0.17, blue: 0.10),
-                                    Color(red: 0.01, green: 0.06, blue: 0.04)
-                                ],
+                                colors: theme.bgColors,
                                 center: .center,
-                                startRadius: 8,
-                                endRadius: max(w, h) * 0.62
+                                startRadius: 6,
+                                endRadius: max(w, h) * 0.65
                             )
                         )
                         .overlay(
-                            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                            RoundedRectangle(cornerRadius: 24, style: .continuous)
                                 .stroke(
                                     LinearGradient(
-                                        colors: [goldLight, goldMid, goldLight],
+                                        colors: [theme.accentLight, theme.accentMid, theme.accentLight],
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
                                     ),
                                     lineWidth: 2.5
                                 )
                         )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 23, style: .continuous)
-                                .stroke(goldMid.opacity(0.45), lineWidth: 1)
-                                .padding(5)
-                        )
                         .ignoresSafeArea()
 
-                    // Rectangular Perimeter Hour Markers
-                    RectangularHourMarkers(width: w - 18, height: h - 18, goldLight: goldLight, goldMid: goldMid)
-
-                    // Main Content Layout
-                    VStack(spacing: 4) {
-                        // Top Row: Battery | Day + DD/MM/YYYY | Heart Rate
-                        HStack(spacing: 4) {
-                            // Battery %
-                            VStack(spacing: 0) {
+                    // Tight, zero-waste full-screen layout
+                    VStack(spacing: 5) {
+                        // ROW 1: Battery % | Heart Rate BPM | Customize Button
+                        HStack(spacing: 5) {
+                            // Battery
+                            HStack(spacing: 3) {
+                                Image(systemName: "bolt.fill")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundColor(.green)
                                 Text("\(batteryPercentage())%")
-                                    .font(.system(size: 11, weight: .bold, design: .rounded))
-                                    .foregroundColor(.green)
-                                Text("BATT")
-                                    .font(.system(size: 6.5, weight: .semibold))
-                                    .foregroundColor(.gray)
-                            }
-                            .frame(width: 38)
-
-                            Spacer(minLength: 2)
-
-                            // Day Name + DD/MM/YYYY
-                            VStack(spacing: 0) {
-                                Text(dayName(from: now))
-                                    .font(.system(size: 8.5, weight: .bold))
-                                    .foregroundColor(goldLight)
-                                Text(formattedDate(from: now))
-                                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                    .font(.system(size: 14, weight: .heavy, design: .rounded))
                                     .foregroundColor(.white)
                             }
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
-                            .background(
-                                RoundedRectangle(cornerRadius: 7)
-                                    .fill(Color.black.opacity(0.65))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 7)
-                                            .stroke(goldMid, lineWidth: 1)
-                                    )
-                            )
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 5)
+                            .background(RoundedRectangle(cornerRadius: 9).fill(Color.black.opacity(0.6)))
+                            .overlay(RoundedRectangle(cornerRadius: 9).stroke(theme.accentMid.opacity(0.6), lineWidth: 1))
 
-                            Spacer(minLength: 2)
-
-                            // Heart Rate
-                            VStack(spacing: 0) {
-                                Text("\(healthManager.heartRate)")
-                                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                            // Heart Rate (Tap to refresh)
+                            HStack(spacing: 3) {
+                                Image(systemName: "heart.fill")
+                                    .font(.system(size: 11, weight: .bold))
                                     .foregroundColor(.red)
-                                Text("BPM")
-                                    .font(.system(size: 6.5, weight: .semibold))
-                                    .foregroundColor(.gray)
-                            }
-                            .frame(width: 38)
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.top, 10)
-
-                        // Crown & Name Engraving
-                        VStack(spacing: 1) {
-                            Image(systemName: "crown.fill")
-                                .font(.system(size: 10))
-                                .foregroundColor(goldLight)
-                            Text("OSAMA")
-                                .font(.system(size: 13, weight: .bold, design: .serif))
-                                .tracking(2.5)
-                                .foregroundColor(goldLight)
-                            Text("OYSTER ULTRA • CHRONOMETER")
-                                .font(.system(size: 5.5, weight: .semibold))
-                                .tracking(1)
-                                .foregroundColor(.white.opacity(0.65))
-                        }
-                        .padding(.top, 2)
-
-                        Spacer()
-
-                        // Middle Row: Steps | GMT | Chrono (Rectangular Luxury Sub-Frames)
-                        HStack(spacing: 6) {
-                            // Steps
-                            VStack(spacing: 1) {
-                                Text("\(healthManager.steps)")
-                                    .font(.system(size: 10, weight: .bold, design: .monospaced))
-                                    .foregroundColor(.green)
-                                Text("STEPS")
-                                    .font(.system(size: 6, weight: .semibold))
-                                    .foregroundColor(.gray)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 5)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.55)))
-                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(goldMid.opacity(0.7), lineWidth: 0.8))
-
-                            // Tap to Cycle GMT City
-                            let gmt = gmtCities[selectedGmtIndex]
-                            VStack(spacing: 1) {
-                                Text(gmt.code)
-                                    .font(.system(size: 7.5, weight: .bold))
-                                    .foregroundColor(goldLight)
-                                Text(timeInZone(now, tzId: gmt.tz))
-                                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                Text("\(healthManager.heartRate)")
+                                    .font(.system(size: 14, weight: .heavy, design: .rounded))
                                     .foregroundColor(.white)
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 5)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.65)))
-                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(goldMid, lineWidth: 0.9))
+                            .background(RoundedRectangle(cornerRadius: 9).fill(Color.black.opacity(0.6)))
+                            .overlay(RoundedRectangle(cornerRadius: 9).stroke(theme.accentMid.opacity(0.6), lineWidth: 1))
                             .onTapGesture {
-                                selectedGmtIndex = (selectedGmtIndex + 1) % gmtCities.count
+                                healthManager.refresh()
                             }
 
-                            // Tap to Start/Pause Chrono, Long-Press to Reset
+                            // Customize Button
+                            Button {
+                                showCustomizeSheet = true
+                            } label: {
+                                Image(systemName: "slider.horizontal.3")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundColor(theme.accentLight)
+                                    .frame(width: 30, height: 28)
+                                    .background(RoundedRectangle(cornerRadius: 9).fill(Color.black.opacity(0.65)))
+                                    .overlay(RoundedRectangle(cornerRadius: 9).stroke(theme.accentMid, lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        // ROW 2: Crown + OSAMA ALKAM (Tap to cycle theme)
+                        VStack(spacing: 1) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "crown.fill")
+                                    .font(.system(size: 12))
+                                    .foregroundColor(theme.accentLight)
+                                Text("OSAMA ALKAM")
+                                    .font(.system(size: 15, weight: .bold, design: .serif))
+                                    .tracking(1.2)
+                                    .foregroundColor(theme.accentLight)
+                                    .minimumScaleFactor(0.8)
+                                    .lineLimit(1)
+                            }
+                            // Day Name + DD/MM/YYYY
+                            HStack(spacing: 6) {
+                                Text(dayName(from: now))
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundColor(theme.accentLight)
+                                Text(formattedDate(from: now))
+                                    .font(.system(size: 14, weight: .heavy, design: .monospaced))
+                                    .foregroundColor(.white)
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 5)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.55)))
+                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.accentMid, lineWidth: 1.1))
+                        .onTapGesture {
+                            themeIndex = (themeIndex + 1) % DialTheme.allCases.count
+                        }
+
+                        // ROW 3: Big Local Digital Time (always readable, pairs with analog hands)
+                        Text(localTimeString(from: now))
+                            .font(.system(size: 32, weight: .heavy, design: .rounded))
+                            .foregroundColor(.white)
+                            .shadow(color: .black.opacity(0.7), radius: 2)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                        // ROW 4: Steps & Interactive Sports Chronograph
+                        HStack(spacing: 6) {
+                            // Steps (Tap to refresh)
                             VStack(spacing: 1) {
-                                Text(formatChrono(chronoSeconds))
-                                    .font(.system(size: 10, weight: .bold, design: .monospaced))
-                                    .foregroundColor(.orange)
-                                Text("CHRONO")
-                                    .font(.system(size: 6, weight: .semibold))
-                                    .foregroundColor(.gray)
+                                Text("STEPS")
+                                    .font(.system(size: 9, weight: .bold))
+                                    .foregroundColor(.green)
+                                Text("\(healthManager.steps)")
+                                    .font(.system(size: 15, weight: .heavy, design: .monospaced))
+                                    .foregroundColor(.white)
+                                    .minimumScaleFactor(0.75)
+                                    .lineLimit(1)
                             }
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 5)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.55)))
-                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(goldMid.opacity(0.7), lineWidth: 0.8))
+                            .padding(.vertical, 6)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.62)))
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.accentMid.opacity(0.75), lineWidth: 1))
+                            .onTapGesture {
+                                healthManager.refresh()
+                            }
+
+                            // Chrono (Tap: Start/Pause, Long-Press: Reset)
+                            VStack(spacing: 1) {
+                                Text(chronoRunning ? "CHRONO ●" : "CHRONO")
+                                    .font(.system(size: 9, weight: .bold))
+                                    .foregroundColor(.orange)
+                                Text(formatChrono(chronoSeconds))
+                                    .font(.system(size: 15, weight: .heavy, design: .monospaced))
+                                    .foregroundColor(.white)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.62)))
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(chronoRunning ? Color.orange : theme.accentMid.opacity(0.75), lineWidth: 1.2))
                             .onTapGesture { chronoRunning.toggle() }
                             .onLongPressGesture {
                                 chronoRunning = false
                                 chronoSeconds = 0
                             }
                         }
-                        .padding(.horizontal, 14)
 
-                        // Bottom Strip: International Cities
-                        HStack(spacing: 6) {
-                            ForEach(gmtCities.prefix(4), id: \.code) { city in
-                                VStack(spacing: 0) {
-                                    Text(city.code)
-                                        .font(.system(size: 7, weight: .bold))
-                                        .foregroundColor(goldLight)
-                                    Text(timeInZone(now, tzId: city.tz))
-                                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
-                                        .foregroundColor(.white)
-                                }
-                                .frame(maxWidth: .infinity)
+                        // ROW 5: NYC Time Only (Tap to toggle 12h/24h)
+                        HStack {
+                            HStack(spacing: 5) {
+                                Image(systemName: "globe.americas.fill")
+                                    .font(.system(size: 13))
+                                    .foregroundColor(theme.accentLight)
+                                Text("NYC")
+                                    .font(.system(size: 14, weight: .heavy))
+                                    .foregroundColor(theme.accentLight)
                             }
+                            Spacer()
+                            Text(nycTimeString(from: now))
+                                .font(.system(size: 17, weight: .heavy, design: .monospaced))
+                                .foregroundColor(.white)
                         }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.72)))
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(goldMid.opacity(0.5), lineWidth: 0.8))
                         .padding(.horizontal, 12)
-                        .padding(.bottom, 10)
+                        .padding(.vertical, 7)
+                        .background(RoundedRectangle(cornerRadius: 11).fill(Color.black.opacity(0.75)))
+                        .overlay(RoundedRectangle(cornerRadius: 11).stroke(theme.accentMid, lineWidth: 1.2))
+                        .onTapGesture {
+                            use24HourNYC.toggle()
+                        }
                     }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 8)
 
-                    // Full-Dial Sweeping Analog Hands Centered on the Rectangular Face
-                    WatchHandsView(date: now, dialSize: min(w, h) * 0.88)
-                        .allowsHitTesting(false)
+                    // Optional Sweeping Analog Hands Overlay
+                    if showAnalogHands {
+                        WatchHandsView(date: now, dialSize: min(w, h) * 0.86, accentLight: theme.accentLight, accentMid: theme.accentMid)
+                            .allowsHitTesting(false)
+                    }
                 }
             }
+        }
+        .sheet(isPresented: $showCustomizeSheet) {
+            CustomizeView(
+                themeIndex: $themeIndex,
+                use24HourNYC: $use24HourNYC,
+                showAnalogHands: $showAnalogHands
+            )
         }
         .onReceive(chronoTimer) { _ in
             if chronoRunning { chronoSeconds += 1 }
@@ -234,6 +271,12 @@ struct ContentView: View {
         return level < 0 ? 100 : Int(level * 100)
     }
 
+    private func localTimeString(from date: Date) -> String {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm:ss"
+        return f.string(from: date)
+    }
+
     private func formattedDate(from date: Date) -> String {
         let f = DateFormatter()
         f.dateFormat = "dd/MM/yyyy"
@@ -242,14 +285,14 @@ struct ContentView: View {
 
     private func dayName(from date: Date) -> String {
         let f = DateFormatter()
-        f.dateFormat = "EEEE"
+        f.dateFormat = "EEE"
         return f.string(from: date).uppercased()
     }
 
-    private func timeInZone(_ date: Date, tzId: String) -> String {
+    private func nycTimeString(from date: Date) -> String {
         let f = DateFormatter()
-        f.dateFormat = "HH:mm"
-        f.timeZone = TimeZone(identifier: tzId)
+        f.dateFormat = use24HourNYC ? "HH:mm" : "h:mm a"
+        f.timeZone = TimeZone(identifier: "America/New_York")
         return f.string(from: date)
     }
 
@@ -258,45 +301,61 @@ struct ContentView: View {
     }
 }
 
-// MARK: - Rectangular Perimeter Hour Markers
-struct RectangularHourMarkers: View {
-    let width: CGFloat
-    let height: CGFloat
-    let goldLight: Color
-    let goldMid: Color
+// MARK: - Customization Sheet
+struct CustomizeView: View {
+    @Binding var themeIndex: Int
+    @Binding var use24HourNYC: Bool
+    @Binding var showAnalogHands: Bool
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        ZStack {
-            // 3 o'clock & 9 o'clock luminous gold-trimmed batons
-            RoundedRectangle(cornerRadius: 2)
-                .fill(Color.white)
-                .overlay(RoundedRectangle(cornerRadius: 2).stroke(goldMid, lineWidth: 1))
-                .frame(width: 11, height: 4.5)
-                .offset(x: width / 2 - 8, y: 0)
+        ScrollView {
+            VStack(spacing: 10) {
+                Text("CUSTOMIZE")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(.yellow)
 
-            RoundedRectangle(cornerRadius: 2)
-                .fill(Color.white)
-                .overlay(RoundedRectangle(cornerRadius: 2).stroke(goldMid, lineWidth: 1))
-                .frame(width: 11, height: 4.5)
-                .offset(x: -(width / 2 - 8), y: 0)
+                // Dial Theme Picker
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Dial Color")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(.gray)
+                    ForEach(DialTheme.allCases, id: \.rawValue) { t in
+                        Button {
+                            themeIndex = t.rawValue
+                        } label: {
+                            HStack {
+                                Circle()
+                                    .fill(t.bgColors[0])
+                                    .overlay(Circle().stroke(t.accentMid, lineWidth: 1.5))
+                                    .frame(width: 16, height: 16)
+                                Text(t.name)
+                                    .font(.system(size: 13, weight: .bold))
+                                Spacer()
+                                if themeIndex == t.rawValue {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .foregroundColor(.green)
+                                }
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                }
 
-            // Corner hour markers (1, 2, 4, 5, 7, 8, 10, 11)
-            ForEach([30.0, 60.0, 120.0, 150.0, 210.0, 240.0, 300.0, 330.0], id: \.self) { deg in
-                let rad = (deg - 90) * .pi / 180
-                let dx = cos(rad)
-                let dy = sin(rad)
-                let scaleX = abs(dx) > 0.001 ? (width / 2 - 7) / abs(dx) : .infinity
-                let scaleY = abs(dy) > 0.001 ? (height / 2 - 7) / abs(dy) : .infinity
-                let t = min(scaleX, scaleY)
+                Toggle("Analog Hands", isOn: $showAnalogHands)
+                    .font(.system(size: 13, weight: .semibold))
 
-                Circle()
-                    .fill(Color.white)
-                    .overlay(Circle().stroke(goldMid, lineWidth: 1))
-                    .frame(width: 5, height: 5)
-                    .offset(x: dx * t, y: dy * t)
+                Toggle("NYC 24-Hour", isOn: $use24HourNYC)
+                    .font(.system(size: 13, weight: .semibold))
+
+                Button("Done") {
+                    dismiss()
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.green)
             }
+            .padding()
         }
-        .allowsHitTesting(false)
     }
 }
 
@@ -304,6 +363,8 @@ struct RectangularHourMarkers: View {
 struct WatchHandsView: View {
     let date: Date
     let dialSize: CGFloat
+    let accentLight: Color
+    let accentMid: Color
 
     var body: some View {
         let cal = Calendar.current
@@ -315,30 +376,30 @@ struct WatchHandsView: View {
         ZStack {
             // Hour Hand
             RoundedRectangle(cornerRadius: 2)
-                .fill(Color.white)
+                .fill(Color.white.opacity(0.85))
                 .shadow(color: .black.opacity(0.6), radius: 2)
-                .frame(width: 4.5, height: dialSize * 0.27)
-                .offset(y: -dialSize * 0.135)
+                .frame(width: 4.5, height: dialSize * 0.25)
+                .offset(y: -dialSize * 0.125)
                 .rotationEffect(.degrees(hr * 30))
 
             // Minute Hand
             RoundedRectangle(cornerRadius: 2)
-                .fill(Color.white)
+                .fill(Color.white.opacity(0.85))
                 .shadow(color: .black.opacity(0.6), radius: 2)
-                .frame(width: 3.2, height: dialSize * 0.40)
-                .offset(y: -dialSize * 0.20)
+                .frame(width: 3.2, height: dialSize * 0.37)
+                .offset(y: -dialSize * 0.185)
                 .rotationEffect(.degrees(min * 6))
 
-            // Sweeping Gold Second Hand
+            // Sweeping Second Hand
             Rectangle()
-                .fill(Color(red: 0.96, green: 0.88, blue: 0.61))
-                .frame(width: 1.5, height: dialSize * 0.46)
-                .offset(y: -dialSize * 0.19)
+                .fill(accentLight)
+                .frame(width: 1.5, height: dialSize * 0.44)
+                .offset(y: -dialSize * 0.18)
                 .rotationEffect(.degrees(sec * 6))
 
-            // Center Gold Pin
+            // Center Pin
             Circle()
-                .fill(Color(red: 0.83, green: 0.69, blue: 0.22))
+                .fill(accentMid)
                 .frame(width: 8, height: 8)
                 .overlay(Circle().stroke(Color.black.opacity(0.5), lineWidth: 1))
         }
@@ -358,10 +419,14 @@ final class HealthManager: ObservableObject {
 
         store.requestAuthorization(toShare: [], read: [hrType, stepType]) { [weak self] ok, _ in
             if ok {
-                self?.fetchLatestHeartRate()
-                self?.fetchTodaySteps()
+                self?.refresh()
             }
         }
+    }
+
+    func refresh() {
+        fetchLatestHeartRate()
+        fetchTodaySteps()
     }
 
     private func fetchLatestHeartRate() {
